@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>8 Lamps</title>
+<style>
+    body{
+        background:#111;
+        color:white;
+        font-family:Arial;
+        text-align:center;
+    }
+
+    .grid{
+        display:grid;
+        grid-template-columns:repeat(4, 1fr);
+        gap:30px;
+        width:90%;
+        margin:auto;
+        margin-top:40px;
+    }
+
+    .lamp{
+        cursor:pointer;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        transition:0.3s;
+    }
+
+    .bulb{
+        width:60px;
+        height:80px;
+        background:#555;
+        border-radius:50px 50px 30px 30px;
+        margin-bottom:10px;
+        transition:0.3s;
+        box-shadow:0 0 0 transparent;
+    }
+
+    .stand{
+        width:12px;
+        height:70px;
+        background:#777;
+    }
+
+    .base{
+        width:70px;
+        height:15px;
+        background:#888;
+        border-radius:5px;
+        margin-top:5px;
+    }
+
+    /* ON state */
+    .on .bulb{
+        background:yellow;
+        box-shadow:0 0 25px yellow;
+    }
+</style>
+</head>
+<body>
+
+<h1>8 Lamps Control</h1>
+<p>Click any lamp to turn it ON/OFF</p>
+
+<div class="grid">
+
+    <!-- 8 LAMPS -->
+    <div class="lamp" onclick="toggleLamp(this)">
+        <div class="bulb"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+    </div>
+
+    <div class="lamp" onclick="toggleLamp(this)">
+        <div class="bulb"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+    </div>
+
+    <div class="lamp" onclick="toggleLamp(this)">
+        <div class="bulb"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+    </div>
+
+    <div class="lamp" onclick="toggleLamp(this)">
+        <div class="bulb"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+    </div>
+
+    <div class="lamp" onclick="toggleLamp(this)">
+        <div class="bulb"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+    </div>
+
+    <div class="lamp" onclick="toggleLamp(this)">
+        <div class="bulb"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+    </div>
+
+    <div class="lamp" onclick="toggleLamp(this)">
+        <div class="bulb"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+    </div>
+
+    <div class="lamp" onclick="toggleLamp(this)">
+        <div class="bulb"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+    </div>
+
+</div>
+
+<script>
+function toggleLamp(lamp){
+    lamp.classList.toggle("on");
+}
+</script>
+
+</body>
+</html>

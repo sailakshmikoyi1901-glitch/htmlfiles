@@ -1,0 +1,741 @@
+!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ultimate Wall Lights Studio — A..J</title>
+<style>
+  :root{
+    --glass: rgba(255,255,255,0.06);
+    --glass-2: rgba(255,255,255,0.10);
+    --accent: #ffd966;
+    --panel-radius: 14px;
+    --bg: #cfc8bd;
+    --wall-pattern: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect fill="%23cfc8bd" width="100%" height="100%"/><filter id="t"><feTurbulence baseFrequency="0.8" numOctaves="1"/><feColorMatrix values="0.3 0 0 0 0 0 0.3 0 0 0 0 0 0.3 0 0 0 0 0 1 0"/></filter><rect width="100%" height="100%" opacity="0.03" filter="url(%23t)"/></svg>');
+  }
+
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;color:#111}
+  body{
+    background:var(--bg);
+    background-image:var(--wall-pattern);
+    transition:filter .4s ease, background-color .4s ease;
+  }
+  body.night{ filter:brightness(.5) saturate(.85); }
+
+  /* Top bar */
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:12px 18px;
+    gap:12px;
+  }
+  .title{font-weight:700; font-size:18px}
+  .top-controls{display:flex;gap:8px;align-items:center}
+
+  .btn{
+    padding:8px 12px;
+    border-radius:10px;
+    border:none;
+    background:linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.02));
+    cursor:pointer;
+    box-shadow: 0 8px 24px rgba(2,6,23,0.06);
+  }
+
+  /* main stage */
+  .stage{
+    max-width:1200px;
+    margin:14px auto;
+    display:grid;
+    grid-template-columns: 1fr 340px;
+    gap:18px;
+    padding:12px;
+  }
+
+  /* wall/canvas area */
+  .wall{
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+    border-radius:18px;
+    border:1px solid rgba(255,255,255,0.08);
+    height:72vh;
+    min-height:540px;
+    position:relative;
+    overflow:hidden;
+    box-shadow: 0 14px 40px rgba(2,6,23,0.12);
+    padding:18px;
+  }
+
+  /* sliding drawer (right) */
+  .drawer{
+    height:72vh;
+    min-height:540px;
+    background:var(--glass);
+    border-radius:14px;
+    border:1px solid rgba(255,255,255,0.08);
+    padding:12px;
+    backdrop-filter: blur(10px);
+    overflow:auto;
+  }
+
+  /* lamp card (absolutely positioned) */
+  .lamp {
+    position:absolute;
+    width:140px;
+    height:140px;
+    transform-origin:center;
+    user-select:none;
+    touch-action:none;
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .25s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    pointer-events:auto;
+  }
+
+  /* halo / shadow */
+  .lamp .halo{
+    position:absolute;
+    width:260px;
+    height:260px;
+    border-radius:50%;
+    left:50%; top:50%;
+    transform:translate(-50%,-45%) scale(.5);
+    filter: blur(28px) saturate(1.1);
+    opacity:0;
+    transition:opacity .36s ease, transform .36s ease;
+    mix-blend-mode:screen;
+    pointer-events:none;
+  }
+  .lamp.lit .halo{ opacity:1; transform:translate(-50%,-45%) scale(1); }
+
+  /* wall shadow (projected) */
+  .lamp .wall-shadow{
+    position:absolute;
+    width:200px; height:40px;
+    left:50%; bottom:-10px;
+    transform:translateX(-50%);
+    background: radial-gradient(closest-side, rgba(0,0,0,0.25), rgba(0,0,0,0.0));
+    opacity:.8;
+    filter: blur(12px);
+    transition:opacity .25s ease, transform .25s ease;
+    pointer-events:none;
+  }
+  .lamp.lit .wall-shadow{ opacity:.95; transform:translateX(-50%) scale(1.04); }
+
+  /* lamp inner (SVG or IMG) */
+  .lamp .model {
+    width:96px;
+    height:96px;
+    transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .25s ease, opacity .25s ease;
+    transform-style:preserve-3d;
+  }
+
+  /* Lit visual */
+  .lamp.lit .model { transform: rotateX(8deg) rotateY(6deg) scale(1.05); filter: drop-shadow(0 12px 28px rgba(0,0,0,0.35)); }
+  .lamp.faded { opacity:.42; transform:scale(.98); }
+
+  /* smooth fade for on/off */
+  .lamp .model, .lamp .halo, .lamp .wall-shadow { transition: all .35s cubic-bezier(.2,.8,.2,1); }
+
+  /* 3D spin when rotating state */
+  .lamp.rotate3d .model { transform: rotateY(180deg) rotateX(6deg) scale(1.03); }
+
+  /* flicker */
+  @keyframes softFlicker {
+    0% { opacity:0.95; filter: brightness(1.05); }
+    30% { opacity:.82; filter: brightness(0.86); }
+    60% { opacity:0.98; filter: brightness(1.08); }
+    100% { opacity:0.92; filter: brightness(0.92); }
+  }
+  .lamp.flicker.lit .model { animation: softFlicker 0.28s infinite; }
+
+  /* UI small local controls near lamp */
+  .lamp .local-controls{
+    position:absolute;
+    bottom:-48px;
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    gap:6px;
+    pointer-events:auto;
+  }
+  .mini{ padding:6px 8px; border-radius:8px; border:none; background:rgba(255,255,255,0.06); color:#111; cursor:pointer; font-size:12px; }
+
+  /* responsive */
+  @media (max-width:1024px){
+    .stage{grid-template-columns:1fr 320px}
+    .lamp{width:120px;height:120px}
+    .lamp .model{width:84px;height:84px}
+  }
+  @media (max-width:720px){
+    .stage{grid-template-columns:1fr}
+    .drawer{order:2}
+    .wall{order:1;height:62vh}
+  }
+
+  /* Smart panel elements */
+  h2{margin:8px 0 6px}
+  .panel-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  input[type=color]{width:44px;height:36px;border-radius:8px;border:none;padding:0}
+  .scene{padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));cursor:pointer;border:1px solid rgba(255,255,255,0.03)}
+  .divider{height:1px;background:rgba(0,0,0,0.06);margin:10px 0}
+
+  /* sliding drawer animation (for extra settings overlay) */
+  .drawer .drawer-inner{position:sticky; top:12px}
+  .drawer .collapse{display:flex;justify-content:space-between;align-items:center}
+  .small-muted{color:rgba(0,0,0,0.45); font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">Ultimate Wall Lights Studio</div>
+  <div class="top-controls">
+    <button class="btn" id="masterSwitch">Master OFF</button>
+    <button class="btn" id="musicToggle">Play Music</button>
+    <button class="btn" id="nightToggle">Night</button>
+    <button class="btn" id="openDrawer">Smart Panel</button>
+  </div>
+</header>
+
+<main class="stage">
+  <!-- Wall / canvas -->
+  <section class="wall" id="wall">
+    <!-- Lamps will be injected here programmatically -->
+  </section>
+
+  <!-- Sliding drawer / smart panel -->
+  <aside class="drawer" id="drawer">
+    <div class="drawer-inner">
+      <div class="collapse">
+        <h2>Smart Home Panel</h2>
+        <div class="small-muted">Control & Scenes</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <div class="panel-row">
+          <label class="small-muted">Selected Lamp:</label>
+          <div id="selectedName">— none —</div>
+        </div>
+
+        <div style="height:10px"></div>
+
+        <div id="selectedControls" style="display:none">
+          <div style="margin-top:6px">
+            <label>Color: <input type="color" id="selColor"></label>
+          </div>
+          <div style="margin-top:8px">
+            <label>Brightness: <input id="selDim" type="range" min="0" max="1" step="0.01" value="1" /></label>
+          </div>
+          <div style="margin-top:8px" class="panel-row">
+            <button class="btn" id="selToggle">Toggle</button>
+            <button class="btn" id="selFlick">Flicker</button>
+            <button class="btn" id="selRotate">3D Rotate</button>
+            <button class="btn" id="selDelete">Remove</button>
+          </div>
+          <div style="margin-top:8px">
+            <label>Scale: <input id="selScale" type="range" min="0.6" max="1.8" step="0.05" value="1"></label>
+          </div>
+          <div style="margin-top:8px">
+            <label>Snap to Grid: <input type="checkbox" id="snapGrid" checked> 5% steps</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <h3>Scenes</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="scene" onclick="applyScene('movie')">Movie</div>
+        <div class="scene" onclick="applyScene('reading')">Reading</div>
+        <div class="scene" onclick="applyScene('ambient')">Ambient</div>
+        <div class="scene" onclick="applyScene('allOn')">All On</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <h3>Add Lamp Model</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+        <button class="btn" onclick="createLamp('A')">A — Butterfly</button>
+        <button class="btn" onclick="createLamp('B')">B — Dual Beam</button>
+        <button class="btn" onclick="createLamp('C')">C — Deer</button>
+        <button class="btn" onclick="createLamp('D')">D — Cage</button>
+        <button class="btn" onclick="createLamp('E')">E — Orb</button>
+        <button class="btn" onclick="createLamp('F')">F — Tube</button>
+        <button class="btn" onclick="createLamp('G')">G — Spot</button>
+        <button class="btn" onclick="createLamp('H')">H — Strip</button>
+        <button class="btn" onclick="createLamp('J')">J — Vintage</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <h3>Extras</h3>
+      <div class="panel-row" style="gap:10px">
+        <label class="small-muted">Global shadow</label>
+        <input id="globalShadow" type="range" min="0" max="1" step="0.05" value="1">
+      </div>
+
+      <div style="height:30px"></div>
+      <div class="small-muted">Tip: Drag lamps to reposition. They snap to grid when Snap enabled.</div>
+    </div>
+  </aside>
+</main>
+
+<!-- Audio assets -->
+<audio id="bg" loop>
+  <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_0a2da9b7da.mp3?filename=calm-ambient-11026.mp3" type="audio/mpeg">
+</audio>
+<audio id="click">
+  <source src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_2dee4d5e35.mp3?filename=soft-click-111793.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+/* -------------------------
+   App State and Utilities
+   ------------------------- */
+const wall = document.getElementById('wall');
+const drawer = document.getElementById('drawer');
+const masterSwitch = document.getElementById('masterSwitch');
+const musicToggle = document.getElementById('musicToggle');
+const nightToggle = document.getElementById('nightToggle');
+const openDrawer = document.getElementById('openDrawer');
+const bgAudio = document.getElementById('bg');
+const clickSnd = document.getElementById('click');
+
+let lampIdCounter = 0;
+const lamps = []; // {id, el, model, lit, color, dim, flicker, rotate3d, scale}
+let selectedLamp = null;
+let snapToGrid = true;
+const GRID_STEP_PCT = 5; // snap step in percent
+
+function playClick(){ try{ const c = clickSnd.cloneNode(); c.volume=0.9; c.play(); }catch(e){} }
+
+/* -------------------------
+   SVG / HTML for models
+   ------------------------- */
+function modelHTML(type, color){
+  // return an SVG markup (string) for each model type. color used where appropriate.
+  color = color || '#ffd966';
+  if(type === 'A'){ // Butterfly ring
+    return `
+      <div style="position:relative; width:100%; height:100%; display:flex;align-items:center;justify-content:center">
+        <svg class="model" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="gA" cx="40%" cy="40%">
+              <stop offset="0" stop-color="${color}" stop-opacity="1"/>
+              <stop offset="1" stop-color="#000" stop-opacity="0.05"/>
+            </radialGradient>
+          </defs>
+          <circle cx="60" cy="50" r="44" fill="none" stroke="${color}" stroke-width="6" opacity="0.96"/>
+          <g transform="translate(26,36)">
+            <path d="M18 14c12-6 24-6 34 0 0 0 6 8 0 16-6 8-20 10-34 0 -10-8-4-16 0-16z" fill="${color}" opacity="0.98"/>
+            <path d="M34 12c8-6 18-6 26 0 0 0 5 7 0 14-5 7-16 8-26 0-7-5-3-13 0-14z" fill="#fff" opacity="0.2"/>
+          </g>
+        </svg>
+      </div>`;
+  }
+  if(type === 'B'){ // Dual-beam wall up/down
+    return `
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">
+        <svg class="model" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <rect x="36" y="28" width="48" height="20" rx="6" fill="${color}"/>
+          <rect x="36" y="72" width="48" height="20" rx="6" fill="${color}"/>
+          <path d="M60 48 L60 24" stroke="${color}" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+          <path d="M60 72 L60 96" stroke="${color}" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+        </svg>
+      </div>`;
+  }
+  if(type === 'C'){ // Deer ring lamp
+    return `
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">
+        <svg class="model" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="60" cy="46" r="42" fill="${color}" opacity="0.08"/>
+          <g transform="translate(20,22)" fill="${color}">
+            <path d="M28 42c10-8 24-4 34 6l6-12c-12-10-30-14-44-4-8 6-6 12 4 10z"/>
+            <path d="M52 32c6-6 18-10 26-6-2-6-12-8-22-4-8 3-6 6-4 10z" opacity="0.9"/>
+          </g>
+        </svg>
+      </div>`;
+  }
+  if(type === 'D'){ // Cage lamp (metal)
+    return `
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">
+        <svg class="model" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(18,14)" stroke="${color}" stroke-width="3" fill="none">
+            <ellipse cx="42" cy="32" rx="42" ry="18" opacity="0.18" fill="${color}"/>
+            <path d="M0 22 L84 22 L84 62 L0 62 Z" />
+            <path d="M12 22 L12 62 M24 22 L24 62 M36 22 L36 62 M48 22 L48 62 M60 22 L60 62" />
+          </g>
+        </svg>
+      </div>`;
+  }
+  if(type === 'E'){ // Orb
+    return `
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">
+        <svg class="model" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs><radialGradient id="orbG"><stop offset="0" stop-color="${color}" /><stop offset="1" stop-color="#000" stop-opacity="0.05" /></radialGradient></defs>
+          <circle cx="60" cy="60" r="36" fill="url(#orbG)"/>
+          <circle cx="46" cy="46" r="6" fill="#fff" opacity="0.8"/>
+        </svg>
+      </div>`;
+  }
+  if(type === 'F'){ // Tube
+    return `
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">
+        <svg class="model" viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
+          <rect x="12" y="46" width="136" height="28" rx="14" fill="${color}"/>
+          <rect x="8" y="44" width="12" height="8" rx="4" fill="#333"/>
+          <rect x="140" y="44" width="12" height="8" rx="4" fill="#333"/>
+        </svg>
+      </div>`;
+  }
+  if(type === 'G'){ // Spot
+    return `
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">
+        <svg class="model" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(22,8)">
+            <rect x="24" y="6" width="40" height="18" rx="6" fill="${color}"/>
+            <polygon points="44,26 10,86 78,86" fill="${color}" opacity="0.9"/>
+          </g>
+        </svg>
+      </div>`;
+  }
+  if(type === 'H'){ // Strip
+    return `
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">
+        <svg class="model" viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
+          <rect x="12" y="56" width="136" height="12" rx="6" fill="${color}" />
+          <g opacity="0.18"><rect x="12" y="48" width="136" height="24" rx="12" fill="#000"/></g>
+        </svg>
+      </div>`;
+  }
+  if(type === 'J'){ // Vintage cage with filament
+    return `
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">
+        <svg class="model" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(8,8)">
+            <path d="M52 6 v8 a28 28 0 0 1 28 28 28 28 0 0 1 -28 28 28 28 0 0 1 -28 -28 28 28 0 0 1 28 -28 v-8" fill="none" stroke="${color}" stroke-width="3"/>
+            <line x1="52" y1="40" x2="52" y2="80" stroke="${color}" stroke-width="2"/>
+            <ellipse cx="52" cy="88" rx="28" ry="8" fill="${color}" opacity="0.12"/>
+          </g>
+        </svg>
+      </div>`;
+  }
+  return <div class="model"></div>;
+}
+
+/* -------------------------
+   Lamp creation & update
+   ------------------------- */
+function createLamp(type, opts = {}) {
+  lampIdCounter++;
+  const id = 'lamp-' + lampIdCounter;
+  const el = document.createElement('div');
+  el.className = 'lamp';
+  el.dataset.id = id;
+
+  // initial position (random-ish inside wall)
+  const rect = wall.getBoundingClientRect();
+  const leftPct = opts.leftPct ?? (10 + Math.random()*80);
+  const topPct  = opts.topPct  ?? (12 + Math.random()*70);
+  el.style.left = leftPct + '%';
+  el.style.top  = topPct + '%';
+  el.style.zIndex = 100 + lampIdCounter;
+
+  // inner model & halo & shadow
+  el.innerHTML = `
+    ${modelHTML(type, opts.color || '#ffd966')}
+    <div class="halo"></div>
+    <div class="wall-shadow"></div>
+    <div class="local-controls">
+      <button class="mini" data-action="select">Edit</button>
+      <button class="mini" data-action="toggle">On/Off</button>
+    </div>
+  `;
+
+  // data
+  const lampObj = {
+    id, el, type, lit: !!opts.lit, color: opts.color || '#ffd966',
+    dim: opts.dim ?? 1, flicker: !!opts.flicker, rotate3d: false, scale: opts.scale ?? 1
+  };
+  // set initial sizes / scale
+  el.querySelector('.model').style.transform = scale(${lampObj.scale});
+  // halo color
+  const halo = el.querySelector('.halo');
+  halo.style.background = radial-gradient(circle at 40% 30%, ${hexWithAlpha(lampObj.color,0.9)} 0%, ${hexWithAlpha(lampObj.color,0.35)} 20%, ${hexWithAlpha(lampObj.color,0.06)} 48%, transparent 70%);
+
+  // add event listeners for drag/select/local controls
+  el.addEventListener('pointerdown', lampPointerDown);
+  el.addEventListener('click', (ev) => {
+    // if clicked control button, ignore
+    if(ev.target.dataset && ev.target.dataset.action) return;
+    selectLampById(id);
+  });
+
+  // local buttons
+  el.querySelectorAll('.mini').forEach(b=>{
+    b.addEventListener('click', (ev)=>{
+      ev.stopPropagation();
+      const act = b.dataset.action;
+      playClick();
+      if(act === 'select') selectLampById(id);
+      if(act === 'toggle') toggleLampById(id);
+    });
+  });
+
+  wall.appendChild(el);
+  lamps.push(lampObj);
+  updateLampVisual(lampObj);
+  selectLampById(id);
+  return lampObj;
+}
+
+/* update lamp's DOM visuals from lampObj */
+function updateLampVisual(l){
+  // update model markup (recreate model to apply color / type)
+  const wrap = l.el;
+  const old = wrap.querySelector('.model');
+  const wasLit = l.lit;
+  // replace model HTML
+  const temp = document.createElement('div');
+  temp.innerHTML = modelHTML(l.type, l.color);
+  const newModel = temp.querySelector('.model');
+  if(newModel){
+    old.replaceWith(newModel);
+    newModel.style.transform = scale(${l.scale});
+  }
+  // halo color + intensity
+  const halo = wrap.querySelector('.halo');
+  halo.style.background = radial-gradient(circle at 40% 30%, ${hexWithAlpha(l.color, 0.9)} 0%, ${hexWithAlpha(l.color, 0.35)} 18%, ${hexWithAlpha(l.color,0.09)} 48%, transparent 70%);
+  halo.style.opacity = l.lit ? Math.min(1, 0.8 * l.dim) : 0;
+
+  // classes toggles
+  wrap.classList.toggle('lit', l.lit);
+  wrap.classList.toggle('flicker', l.flicker);
+  wrap.classList.toggle('rotate3d', l.rotate3d);
+  wrap.style.transform = translate(-50%,-50%) scale(${l.scale});
+  // wall shadow strength based on dim
+  const shadow = wrap.querySelector('.wall-shadow');
+  shadow.style.opacity = l.lit ? 0.8 * l.dim : 0.3 * l.dim;
+}
+
+/* -------------------------
+   Selection & panel wiring
+   ------------------------- */
+const selName = document.getElementById('selectedName');
+const selControls = document.getElementById('selectedControls');
+const selColor = document.getElementById('selColor');
+const selDim = document.getElementById('selDim');
+const selToggle = document.getElementById('selToggle');
+const selFlick = document.getElementById('selFlick');
+const selRotate = document.getElementById('selRotate');
+const selDelete = document.getElementById('selDelete');
+const selScale = document.getElementById('selScale');
+const snapCheck = document.getElementById('snapGrid');
+
+function selectLampById(id){
+  selectedLamp = lamps.find(x => x.id === id);
+  if(!selectedLamp) return;
+  selName.textContent = ${selectedLamp.type} (${selectedLamp.id});
+  selControls.style.display = 'block';
+  selColor.value = rgbToHex(selectedLamp.color);
+  selDim.value = selectedLamp.dim;
+  selToggle.textContent = selectedLamp.lit ? 'Turn Off' : 'Turn On';
+  selFlick.textContent = selectedLamp.flicker ? 'Stop Flicker' : 'Start Flicker';
+  selRotate.textContent = selectedLamp.rotate3d ? 'Stop 3D' : '3D Rotate';
+  selScale.value = selectedLamp.scale;
+  snapCheck.checked = snapToGrid;
+}
+
+/* UI bindings */
+selColor.addEventListener('input', (e)=>{
+  if(!selectedLamp) return;
+  selectedLamp.color = e.target.value;
+  playClick();
+  updateLampVisual(selectedLamp);
+});
+selDim.addEventListener('input', (e)=>{
+  if(!selectedLamp) return;
+  selectedLamp.dim = parseFloat(e.target.value);
+  updateLampVisual(selectedLamp);
+});
+selToggle.addEventListener('click', ()=>{
+  if(!selectedLamp) return;
+  selectedLamp.lit = !selectedLamp.lit;
+  playClick();
+  selToggle.textContent = selectedLamp.lit ? 'Turn Off' : 'Turn On';
+  updateLampVisual(selectedLamp);
+});
+selFlick.addEventListener('click', ()=>{
+  if(!selectedLamp) return;
+  selectedLamp.flicker = !selectedLamp.flicker;
+  playClick();
+  selFlick.textContent = selectedLamp.flicker ? 'Stop Flicker' : 'Start Flicker';
+  updateLampVisual(selectedLamp);
+});
+selRotate.addEventListener('click', ()=>{
+  if(!selectedLamp) return;
+  selectedLamp.rotate3d = !selectedLamp.rotate3d;
+  playClick();
+  selRotate.textContent = selectedLamp.rotate3d ? 'Stop 3D' : '3D Rotate';
+  updateLampVisual(selectedLamp);
+});
+selDelete.addEventListener('click', ()=>{
+  if(!selectedLamp) return;
+  playClick();
+  selectedLamp.el.remove();
+  const idx = lamps.findIndex(x=>x.id===selectedLamp.id);
+  if(idx>=0) lamps.splice(idx,1);
+  selectedLamp = null;
+  selControls.style.display = 'none';
+});
+selScale.addEventListener('input',(e)=>{
+  if(!selectedLamp) return;
+  selectedLamp.scale = parseFloat(e.target.value);
+  selectedLamp.el.style.transform = translate(-50%,-50%) scale(${selectedLamp.scale});
+  updateLampVisual(selectedLamp);
+});
+snapCheck.addEventListener('change', (e)=>{ snapToGrid = e.target.checked; });
+
+/* -------------------------
+   Scenes
+   ------------------------- */
+function applyScene(name){
+  playClick();
+  if(name === 'movie'){
+    lamps.forEach(l=>{ l.lit = (l.type === 'A' || l.type === 'E'); l.dim = l.lit ? 0.6 : 0.04; updateLampVisual(l); });
+  } else if(name === 'reading'){
+    lamps.forEach(l=>{ l.lit = (l.type === 'F' || l.type === 'G'); l.dim = l.lit ? 1 : 0.06; updateLampVisual(l); });
+  } else if(name === 'ambient'){
+    lamps.forEach(l=>{ l.lit = true; l.dim = 0.35; updateLampVisual(l); });
+  } else if(name === 'allOn'){
+    lamps.forEach(l=>{ l.lit = true; l.dim = 1; updateLampVisual(l); });
+  }
+}
+
+/* -------------------------
+   Master, music, night toggles
+   ------------------------- */
+masterSwitch.addEventListener('click', ()=>{
+  const allOn = lamps.every(l=>l.lit);
+  lamps.forEach(l=>{ l.lit = !allOn; updateLampVisual(l); });
+  masterSwitch.textContent = allOn ? 'Master OFF' : 'Master ON';
+  playClick();
+});
+
+musicToggle.addEventListener('click', ()=>{
+  if(bgAudio.paused){ bgAudio.volume = 0.45; bgAudio.play(); musicToggle.textContent = 'Pause Music'; }
+  else { bgAudio.pause(); musicToggle.textContent = 'Play Music'; }
+  playClick();
+});
+
+nightToggle.addEventListener('click', ()=>{
+  document.body.classList.toggle('night');
+  playClick();
+});
+
+openDrawer.addEventListener('click', ()=>{
+  drawer.scrollIntoView({behavior:'smooth'});
+  playClick();
+});
+
+/* -------------------------
+   Drag & Snap-to-grid
+   ------------------------- */
+let dragging = null;
+let dragOffset = {x:0,y:0};
+
+function lampPointerDown(ev){
+  // start dragging if not clicking mini button
+  if(ev.target.closest('.mini')) return;
+  ev.preventDefault();
+  dragging = ev.currentTarget;
+  dragging.setPointerCapture(ev.pointerId);
+  const rect = dragging.getBoundingClientRect();
+  dragOffset.x = ev.clientX - rect.left - rect.width/2;
+  dragOffset.y = ev.clientY - rect.top - rect.height/2;
+
+  function move(e){
+    if(!dragging) return;
+    const roomRect = wall.getBoundingClientRect();
+    let x = e.clientX - roomRect.left - dragOffset.x;
+    let y = e.clientY - roomRect.top - dragOffset.y;
+    // clamp inside
+    x = Math.max(40, Math.min(roomRect.width - 40, x));
+    y = Math.max(40, Math.min(roomRect.height - 40, y));
+    let leftPct = (x / roomRect.width) * 100;
+    let topPct  = (y / roomRect.height) * 100;
+    // snap if enabled
+    if(snapToGrid){
+      leftPct = Math.round(leftPct / GRID_STEP_PCT) * GRID_STEP_PCT;
+      topPct  = Math.round(topPct / GRID_STEP_PCT) * GRID_STEP_PCT;
+    }
+    dragging.style.left = leftPct + '%';
+    dragging.style.top  = topPct + '%';
+  }
+
+  function up(e){
+    if(dragging){
+      dragging.releasePointerCapture(ev.pointerId);
+      dragging = null;
+    }
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+  }
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
+
+/* -------------------------
+   Helpers & setup
+   ------------------------- */
+function hexWithAlpha(hex, a){
+  hex = hex.replace('#','');
+  const r = parseInt(hex.substring(0,2),16), g = parseInt(hex.substring(2,4),16), b = parseInt(hex.substring(4,6),16);
+  return rgba(${r},${g},${b},${a});
+}
+function rgbToHex(h){ // if already hex, return; if rgba, try to pick first color
+  if(!h) return '#ffd966';
+  if(h.startsWith('#')) return h;
+  return '#ffd966';
+}
+
+/* -------------------------
+   Boot: create sample lamps A..J
+   ------------------------- */
+function createAllSample(){
+  // variety across the wall
+  createLamp('A',{leftPct:12, topPct:16, color:'#ffd966', lit:true});
+  createLamp('B',{leftPct:32, topPct:24, color:'#e6f9ff', lit:false});
+  createLamp('C',{leftPct:52, topPct:20, color:'#f5d1a1', lit:true});
+  createLamp('D',{leftPct:72, topPct:28, color:'#b78f5f', lit:false});
+  createLamp('E',{leftPct:20, topPct:56, color:'#ff6b9a', lit:true});
+  createLamp('F',{leftPct:40, topPct:64, color:'#7cf07c', lit:false});
+  createLamp('G',{leftPct:60, topPct:60, color:'#00e5ff', lit:true});
+  createLamp('H',{leftPct:80, topPct:56, color:'#ff1744', lit:false});
+  createLamp('J',{leftPct:50, topPct:44, color:'#ffd966', lit:true});
+}
+createAllSample();
+
+/* Click-to-select the lamp by clicking on model area (delegation) */
+wall.addEventListener('click', (ev)=>{
+  const lampEl = ev.target.closest('.lamp');
+  if(!lampEl) {
+    // click on wall clears selection
+    selectedLamp = null;
+    selControls.style.display = 'none';
+    selName.textContent = '— none —';
+  }
+});
+
+/* When any lamp is created or updated, ensure its on/off fade */
+setInterval(()=>{
+  // minor tick to keep visuals in sync (no heavy work)
+  lamps.forEach(l=>updateLampVisual(l));
+}, 1200);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>8 Lamps Control</title>
+
+<style>
+    body{
+        background:#111;
+        font-family:Arial;
+        color:white;
+        text-align:center;
+        margin:0;
+        padding:20px;
+    }
+
+    .grid{
+        display:grid;
+        grid-template-columns:repeat(4, 1fr);
+        gap:30px;
+        width:90%;
+        margin:auto;
+        margin-top:30px;
+    }
+
+    .lamp{
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        justify-content:center;
+    }
+
+    .bulb{
+        width:70px;
+        height:90px;
+        background:#444;
+        border-radius:50px 50px 30px 30px;
+        box-shadow:0 0 0 transparent;
+        cursor:pointer;
+        transition:0.3s;
+    }
+
+    .stand{
+        width:12px;
+        height:70px;
+        background:#666;
+        margin-top:5px;
+    }
+
+    .base{
+        width:70px;
+        height:15px;
+        background:#777;
+        border-radius:5px;
+        margin-top:7px;
+    }
+
+    button{
+        margin-top:10px;
+        padding:7px 14px;
+        border:none;
+        background:#222;
+        color:white;
+        border-radius:5px;
+        cursor:pointer;
+        transition:0.2s;
+    }
+
+    button:hover{
+        background:#444;
+    }
+
+    /* ON */
+    .on .bulb{
+        background:yellow;
+        box-shadow:0 0 25px yellow;
+    }
+</style>
+</head>
+<body>
+
+<h1>8 Lamps – Click Bulb or Button</h1>
+<p>Each lamp can be turned ON/OFF by clicking the bulb or its button.</p>
+
+<div class="grid">
+
+    <!-- 8 LAMPS -->
+    <!-- Lamp Template -->
+    <div class="lamp">
+        <div class="bulb" onclick="toggle(this)"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+        <button onclick="toggleByButton(this)">Turn On</button>
+    </div>
+
+    <div class="lamp">
+        <div class="bulb" onclick="toggle(this)"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+        <button onclick="toggleByButton(this)">Turn On</button>
+    </div>
+
+    <div class="lamp">
+        <div class="bulb" onclick="toggle(this)"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+        <button onclick="toggleByButton(this)">Turn On</button>
+    </div>
+
+    <div class="lamp">
+        <div class="bulb" onclick="toggle(this)"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+        <button onclick="toggleByButton(this)">Turn On</button>
+    </div>
+
+    <div class="lamp">
+        <div class="bulb" onclick="toggle(this)"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+        <button onclick="toggleByButton(this)">Turn On</button>
+    </div>
+
+    <div class="lamp">
+        <div class="bulb" onclick="toggle(this)"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+        <button onclick="toggleByButton(this)">Turn On</button>
+    </div>
+
+    <div class="lamp">
+        <div class="bulb" onclick="toggle(this)"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+        <button onclick="toggleByButton(this)">Turn On</button>
+    </div>
+
+    <div class="lamp">
+        <div class="bulb" onclick="toggle(this)"></div>
+        <div class="stand"></div>
+        <div class="base"></div>
+        <button onclick="toggleByButton(this)">Turn On</button>
+    </div>
+
+</div>
+
+<script>
+function toggle(bulb){
+    let lamp = bulb.parentElement;
+    lamp.classList.toggle("on");
+
+    // Change button text
+    let btn = lamp.querySelector("button");
+    btn.textContent = lamp.classList.contains("on") ? "Turn Off" : "Turn On";
+}
+
+function toggleByButton(button){
+    let lamp = button.parentElement;
+    lamp.classList.toggle("on");
+
+    // Change button text
+    button.textContent = lamp.classList.contains("on") ? "Turn Off" : "Turn On";
+}
+</script>
+
+</body>
+</html>

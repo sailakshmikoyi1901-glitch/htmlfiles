@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CSS Lamp — Click to Toggle</title>
+<style>
+  :root{
+    --bg:#111218;
+    --card:#0f1720;
+    --accent:#ffd96b; /* bulb light color */
+    --dark-accent:#b3862b;
+    --metal:#a7a9ad;
+    --stand:#2b2f36;
+    --transition:300ms ease;
+  }
+
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+  body{
+    background: linear-gradient(180deg,var(--bg) 0%, #0b0c0f 100%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    color:#e6eef6;
+  }
+
+  .scene{
+    width:320px;
+    max-width:90vw;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent 30%);
+    border-radius:14px;
+    padding:28px;
+    box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+    display:flex;
+    gap:20px;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+  }
+
+  .lamp {
+    position:relative;
+    width:140px;
+    height:260px;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    cursor:pointer;
+    user-select:none;
+  }
+
+  /* Lampshade */
+  .shade{
+    position:relative;
+    width:160px;
+    height:100px;
+    border-bottom-left-radius:80px 40px;
+    border-bottom-right-radius:80px 40px;
+    background: linear-gradient(180deg, #22242a, #15161a);
+    transform: translateY(10px) rotate(-6deg);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.6), inset 0 6px 20px rgba(255,255,255,0.02);
+    z-index:3;
+  }
+
+  .shade::before{
+    content:"";
+    position:absolute;
+    inset: -4px -10px auto -10px;
+    height:14px;
+    border-radius:10px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.25));
+    transform:rotate(-6deg);
+  }
+
+  /* Bulb + glow */
+  .bulb-wrap{
+    position:absolute;
+    top:74px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    pointer-events:none; /* let clicks hit .lamp */
+  }
+
+  .glow{
+    position:absolute;
+    width:220px;
+    height:200px;
+    border-radius:50%;
+    filter: blur(18px);
+    opacity:0;
+    transition:opacity var(--transition), transform var(--transition);
+    transform: scale(0.8);
+    z-index:1;
+    pointer-events:none;
+  }
+
+  .bulb{
+    width:48px;
+    height:64px;
+    border-radius:40px 40px 26px 26px;
+    background: linear-gradient(180deg, #ffffff 0%, #fffbdf 35%, #fce9a8 100%);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6), inset 0 -6px 18px rgba(255,255,255,0.45);
+    z-index:4;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    padding-bottom:6px;
+    pointer-events:auto;
+    transition:transform var(--transition);
+  }
+
+  .filament{
+    width:18px;
+    height:10px;
+    border-radius:4px;
+    background: linear-gradient(180deg, #b06b00, #ffdd7a);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.4);
+    transform-origin:center;
+    transform:scaleY(0.9);
+  }
+
+  /* Neck / stand */
+  .neck{
+    width:12px;
+    height:68px;
+    background: linear-gradient(180deg, var(--metal), #88898d);
+    border-radius:6px;
+    margin-top:36px;
+    z-index:2;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.5);
+  }
+
+  .stand{
+    width:16px;
+    height:90px;
+    background: linear-gradient(180deg, var(--stand), #15181c);
+    border-radius:8px;
+    margin-top:8px;
+    z-index:2;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+  }
+
+  .base{
+    width:80px;
+    height:14px;
+    border-radius:8px;
+    background: linear-gradient(180deg, #131416, #26282b);
+    box-shadow: 0 8px 18px rgba(2,6,23,0.6);
+    margin-top:6px;
+    z-index:1;
+  }
+
+  /* OFF state */
+  .lamp.off .glow { opacity:0; transform:scale(0.9); }
+  .lamp.off .bulb { transform: translateY(0) scale(0.98); filter: grayscale(30%); opacity:0.95; }
+  .lamp.off .filament { opacity:0.12; transform:scaleY(0.7); }
+
+  /* ON state */
+  .lamp.on .glow {
+    background: radial-gradient(circle at 40% 30%, rgba(255,217,107,0.95) 0%,
+                rgba(255,205,80,0.6) 20%,
+                rgba(255,165,40,0.14) 40%, transparent 70%);
+    opacity:1;
+    transform: scale(1);
+  }
+  .lamp.on .bulb { transform: translateY(-6px) scale(1.02); box-shadow: 0 14px 30px rgba(255,200,90,0.12); }
+  .lamp.on .filament { opacity:1; transform:scaleY(1); }
+
+  /* small toggle button */
+  .controls{
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  .btn{
+    background:linear-gradient(180deg,#1b2330,#12161a);
+    color:#e6eef6;
+    border:1px solid rgba(255,255,255,0.04);
+    padding:10px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:600;
+    letter-spacing:0.3px;
+    box-shadow: 0 6px 16px rgba(2,6,23,0.4);
+  }
+  .hint { font-size:13px; opacity:0.7; margin-top:6px; text-align:center;}
+  /* accessibility focus */
+  .btn:focus { outline:3px solid rgba(255,217,107,0.12); outline-offset:3px; }
+</style>
+</head>
+<body>
+  <main class="scene" aria-label="Lamp demo">
+    <div id="lamp" class="lamp off" role="button" aria-pressed="false" tabindex="0">
+      <div class="shade" aria-hidden="true"></div>
+
+      <div class="bulb-wrap">
+        <div class="glow" aria-hidden="true"></div>
+        <div class="bulb" id="bulb" title="Click to toggle lamp">
+          <div class="filament"></div>
+        </div>
+      </div>
+
+      <div class="neck" aria-hidden="true"></div>
+      <div class="stand" aria-hidden="true"></div>
+      <div class="base" aria-hidden="true"></div>
+    </div>
+
+    <div class="controls">
+      <button id="toggleBtn" class="btn" type="button">Turn on</button>
+    </div>
+    <div class="hint">Click the lamp or press <kbd>Enter</kbd>/<kbd>Space</kbd> while focused to toggle</div>
+  </main>
+
+<script>
+  const lamp = document.getElementById('lamp');
+  const btn  = document.getElementById('toggleBtn');
+
+  function setLamp(on){
+    lamp.classList.toggle('on', on);
+    lamp.classList.toggle('off', !on);
+    lamp.setAttribute('aria-pressed', String(!!on));
+    btn.textContent = on ? 'Turn off' : 'Turn on';
+  }
+
+  // initial state: off
+  let isOn = false;
+  setLamp(isOn);
+
+  // toggle when clicking lamp or the button
+  lamp.addEventListener('click', ()=> setLamp(isOn = !isOn));
+  btn.addEventListener('click', ()=> setLamp(isOn = !isOn));
+
+  // keyboard accessibility (Enter/Space)
+  lamp.addEventListener('keydown', (e)=>{
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setLamp(isOn = !isOn);
+    }
+  });
+
+  // Optional: double-click quickly to "flash" light effect
+  lamp.addEventListener('dblclick', ()=>{
+    const prev = isOn;
+    setLamp(true);
+    setTimeout(()=> setLamp(prev), 180);
+  });
+</script>
+</body>
+</html>

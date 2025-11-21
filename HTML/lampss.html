@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Advanced Lamps Control</title>
+
+<style>
+    body{
+        margin:0;
+        background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+        font-family:Arial, sans-serif;
+        color:white;
+        text-align:center;
+    }
+
+    h1{
+        margin-top:20px;
+        font-size:32px;
+        text-shadow:0 0 10px rgba(255,255,255,0.6);
+    }
+
+    .glass-container{
+        backdrop-filter:blur(12px);
+        background:rgba(255,255,255,0.08);
+        border-radius:20px;
+        padding:20px;
+        width:90%;
+        margin:auto;
+        margin-top:20px;
+        box-shadow:0 8px 30px rgba(0,0,0,0.4);
+    }
+
+    .grid{
+        display:grid;
+        grid-template-columns:repeat(4,1fr);
+        gap:25px;
+        margin-top:20px;
+    }
+
+    .lamp{
+        backdrop-filter:blur(10px);
+        background:rgba(255,255,255,0.05);
+        border-radius:16px;
+        padding:15px;
+        box-shadow:0 0 15px rgba(255,255,255,0.1);
+        transition:0.3s;
+    }
+
+    .bulb{
+        width:70px;
+        height:90px;
+        background:#444;
+        border-radius:50px 50px 30px 30px;
+        margin:auto;
+        box-shadow:0 0 0 transparent;
+        cursor:pointer;
+        transition:0.3s;
+        animation:none;
+    }
+
+    .stand{
+        width:12px;
+        height:70px;
+        background:#999;
+        margin:8px auto 0;
+    }
+
+    .base{
+        width:70px;
+        height:15px;
+        background:#aaa;
+        border-radius:5px;
+        margin:8px auto;
+    }
+
+    button{
+        margin-top:10px;
+        padding:8px 16px;
+        border:none;
+        border-radius:8px;
+        cursor:pointer;
+        background:rgba(255,255,255,0.15);
+        color:white;
+        font-weight:bold;
+        transition:0.3s;
+    }
+
+    button:hover{
+        background:rgba(255,255,255,0.3);
+    }
+
+    /* GLOW ANIMATION */
+    @keyframes glowPulse {
+        0% { box-shadow:0 0 20px currentColor; }
+        50% { box-shadow:0 0 40px currentColor; }
+        100% { box-shadow:0 0 20px currentColor; }
+    }
+
+    /* ON state */
+    .on .bulb{
+        animation:glowPulse 1.2s infinite;
+    }
+
+</style>
+</head>
+<body>
+
+<h1>✨ Advanced Lamp System ✨</h1>
+
+<div class="glass-container">
+    <button onclick="toggleAll()" id="masterBtn">Turn All ON</button>
+
+    <div class="grid">
+
+        <!-- 8 Lamps -->
+        <div class="lamp" data-color="yellow">
+            <div class="bulb" onclick="toggle(this)"></div>
+            <div class="stand"></div>
+            <div class="base"></div>
+            <button onclick="toggleButton(this)">Turn On</button>
+        </div>
+
+        <div class="lamp" data-color="cyan">
+            <div class="bulb" onclick="toggle(this)"></div>
+            <div class="stand"></div>
+            <div class="base"></div>
+            <button onclick="toggleButton(this)">Turn On</button>
+        </div>
+
+        <div class="lamp" data-color="magenta">
+            <div class="bulb" onclick="toggle(this)"></div>
+            <div class="stand"></div>
+            <div class="base"></div>
+            <button onclick="toggleButton(this)">Turn On</button>
+        </div>
+
+        <div class="lamp" data-color="lime">
+            <div class="bulb" onclick="toggle(this)"></div>
+            <div class="stand"></div>
+            <div class="base"></div>
+            <button onclick="toggleButton(this)">Turn On</button>
+        </div>
+
+        <div class="lamp" data-color="orange">
+            <div class="bulb" onclick="toggle(this)"></div>
+            <div class="stand"></div>
+            <div class="base"></div>
+            <button onclick="toggleButton(this)">Turn On</button>
+        </div>
+
+        <div class="lamp" data-color="red">
+            <div class="bulb" onclick="toggle(this)"></div>
+            <div class="stand"></div>
+            <div class="base"></div>
+            <button onclick="toggleButton(this)">Turn On</button>
+        </div>
+
+        <div class="lamp" data-color="blue">
+            <div class="bulb" onclick="toggle(this)"></div>
+            <div class="stand"></div>
+            <div class="base"></div>
+            <button onclick="toggleButton(this)">Turn On</button>
+        </div>
+
+        <div class="lamp" data-color="white">
+            <div class="bulb" onclick="toggle(this)"></div>
+            <div class="stand"></div>
+            <div class="base"></div>
+            <button onclick="toggleButton(this)">Turn On</button>
+        </div>
+
+    </div>
+</div>
+
+<!-- SOUND EFFECT -->
+<audio id="clickSound">
+    <source src="https://www.fesliyanstudios.com/play-mp3/387" type="audio/mpeg">
+</audio>
+
+<script>
+function playSound(){
+    document.getElementById("clickSound").play();
+}
+
+function toggle(bulb){
+    playSound();
+    let lamp = bulb.parentElement;
+    lamp.classList.toggle("on");
+
+    let color = lamp.getAttribute("data-color");
+    bulb.style.background = color;
+
+    let btn = lamp.querySelector("button");
+    btn.textContent = lamp.classList.contains("on") ? "Turn Off" : "Turn On";
+}
+
+function toggleButton(button){
+    playSound();
+    let lamp = button.parentElement;
+    lamp.classList.toggle("on");
+
+    let color = lamp.getAttribute("data-color");
+    lamp.querySelector(".bulb").style.background = color;
+
+    button.textContent = lamp.classList.contains("on") ? "Turn Off" : "Turn On";
+}
+
+function toggleAll(){
+    playSound();
+
+    let lamps = document.querySelectorAll(".lamp");
+    let masterBtn = document.getElementById("masterBtn");
+
+    let turnOn = masterBtn.textContent.includes("ON");
+
+    lamps.forEach(lamp => {
+        let bulb = lamp.querySelector(".bulb");
+        let color = lamp.getAttribute("data-color");
+
+        if(turnOn){
+            lamp.classList.add("on");
+            bulb.style.background = color;
+            lamp.querySelector("button").textContent = "Turn Off";
+        } else {
+            lamp.classList.remove("on");
+            bulb.style.background = "#444";
+            lamp.querySelector("button").textContent = "Turn On";
+        }
+    });
+
+    masterBtn.textContent = turnOn ? "Turn All OFF" : "Turn All ON";
+}
+</script>
+
+</body>
+</html>
